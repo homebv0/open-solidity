@@ -1,0 +1,365 @@
+{
+  "name": "Solidity",
+  "scopeName": "source.solidity",
+  "fileTypes": [
+    "sol"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#pragma"
+    },
+    {
+      "include": "#imports"
+    },
+    {
+      "include": "#assembly"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#variable-declarations"
+    },
+    {
+      "include": "#function-calls"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#storage-and-visibility"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#globals-and-builtins"
+    },
+    {
+      "include": "#units"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.documentation.natspec.solidity",
+          "begin": "/\\*\\*",
+          "end": "\\*/",
+          "patterns": [
+            {
+              "include": "#natspec-tags"
+            }
+          ]
+        },
+        {
+          "name": "comment.line.documentation.natspec.solidity",
+          "begin": "///",
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#natspec-tags"
+            }
+          ]
+        },
+        {
+          "name": "comment.line.double-slash.spdx.solidity",
+          "match": "//\\s*SPDX-License-Identifier:.*$",
+          "captures": {
+            "0": {
+              "name": "comment.line.double-slash.solidity"
+            }
+          }
+        },
+        {
+          "name": "comment.block.solidity",
+          "begin": "/\\*",
+          "end": "\\*/"
+        },
+        {
+          "name": "comment.line.double-slash.solidity",
+          "begin": "//",
+          "end": "$"
+        }
+      ]
+    },
+    "natspec-tags": {
+      "patterns": [
+        {
+          "name": "storage.type.class.natspec.solidity",
+          "match": "@(title|author|notice|dev|param|return|inheritdoc|custom:[a-zA-Z0-9_-]+)\\b"
+        }
+      ]
+    },
+    "pragma": {
+      "match": "\\b(pragma)\\s+(solidity|abicoder|experimental)\\b([^;]*)(;)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.directive.pragma.solidity"
+        },
+        "2": {
+          "name": "entity.name.tag.pragma.solidity"
+        },
+        "3": {
+          "name": "constant.numeric.version.solidity"
+        },
+        "4": {
+          "name": "punctuation.terminator.statement.solidity"
+        }
+      }
+    },
+    "imports": {
+      "match": "\\b(import)\\b",
+      "name": "keyword.control.import.solidity"
+    },
+    "assembly": {
+      "begin": "\\b(assembly)\\b(?:\\s*(\"evmasm\"))?(?:\\s*\\(([^)]*)\\))?\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.assembly.solidity"
+        },
+        "2": {
+          "name": "string.quoted.double.solidity"
+        },
+        "3": {
+          "name": "constant.language.assembly-flag.solidity"
+        },
+        "4": {
+          "name": "punctuation.section.block.begin.solidity"
+        }
+      },
+      "end": "(\\})",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.section.block.end.solidity"
+        }
+      },
+      "contentName": "meta.embedded.block.yul",
+      "patterns": [
+        {
+          "include": "source.yul"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.other.hex.solidity",
+          "match": "\\bhex(?:\"([0-9a-fA-F_]*)\"|'([0-9a-fA-F_]*)')"
+        },
+        {
+          "name": "string.quoted.other.unicode.solidity",
+          "begin": "\\bunicode\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.solidity"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.other.unicode.single.solidity",
+          "begin": "\\bunicode'",
+          "end": "'",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.solidity"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.solidity",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.solidity"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.solidity",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.solidity"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.address.solidity",
+          "match": "\\b0[xX][0-9a-fA-F_]{40}\\b"
+        },
+        {
+          "name": "constant.numeric.hex.solidity",
+          "match": "\\b0[xX][0-9a-fA-F_]+\\b"
+        },
+        {
+          "name": "constant.numeric.decimal.solidity",
+          "match": "\\b[0-9][0-9_]*(?:\\.[0-9_]+)?(?:[eE][+-]?[0-9_]+)?\\b"
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(contract|interface|library|abstract\\s+contract)\\s+([A-Za-z_$][A-Za-z0-9_$]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.contract.solidity"
+            },
+            "2": {
+              "name": "entity.name.type.contract.solidity"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct|enum)\\s+([A-Za-z_$][A-Za-z0-9_$]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.solidity"
+            },
+            "2": {
+              "name": "entity.name.type.solidity"
+            }
+          }
+        },
+        {
+          "match": "\\b(function|modifier|event|error)\\s+([A-Za-z_$][A-Za-z0-9_$]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.solidity"
+            },
+            "2": {
+              "name": "entity.name.function.solidity"
+            }
+          }
+        },
+        {
+          "match": "\\b(type)\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s+(is)\\b",
+          "captures": {
+            "1": {
+              "name": "storage.type.solidity"
+            },
+            "2": {
+              "name": "entity.name.type.solidity"
+            },
+            "3": {
+              "name": "keyword.other.is.solidity"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.solidity",
+          "match": "\\\\b(if|else|for|while|do|break|continue|return|returns|try|catch|revert|emit|unchecked|new|delete|layout|at|as|from|is|using|global|mapping|anonymous|indexed|assembly|switch|case|default)\\\\b"
+        },
+        {
+          "name": "keyword.other.declaration.solidity",
+          "match": "\\\\b(constructor|receive|fallback|abstract|contract|interface|library|struct|enum|function|modifier|event|error|type)\\\\b"
+        },
+        {
+          "name": "constant.language.boolean.solidity",
+          "match": "\\b(true|false)\\b"
+        }
+      ]
+    },
+    "storage-and-visibility": {
+      "name": "storage.modifier.solidity",
+      "match": "\\b(public|private|internal|external|pure|view|payable|nonpayable|virtual|override|constant|immutable|transient|memory|storage|calldata|indexed|anonymous)\\b"
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "support.type.primitive.solidity",
+          "match": "\\b(bool|string|bytes|address|u?int(?:8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?|bytes(?:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32)|u?fixed(?:[0-9]+x[0-9]+)?)\\b"
+        }
+      ]
+    },
+    "globals-and-builtins": {
+      "patterns": [
+        {
+          "name": "support.variable.global.solidity",
+          "match": "\\b(msg|block|tx|abi|this|super)\\b"
+        },
+        {
+          "name": "support.function.builtin.solidity",
+          "match": "\\\\b(require|assert|keccak256|sha256|ripemd160|ecrecover|addmod|mulmod|gasleft|blockhash|blobhash|selfdestruct|mcopy|tload|tstore|prevrandao)\\\\b"
+        }
+      ]
+    },
+    "units": {
+      "name": "keyword.other.unit.solidity",
+      "match": "\\b(wei|gwei|ether|seconds|minutes|hours|days|weeks)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.solidity",
+      "match": "(\\+\\+|--|\\*\\*|==|!=|<=|>=|&&|\\|\\||<<|>>|=>|->|[+\\-*/%&|^~!=<>?:])"
+    },
+    "punctuation": {
+      "match": "[;,.()\\[\\]{}]",
+      "name": "punctuation.solidity"
+    },
+    "variable-declarations": {
+      "patterns": [
+        {
+          "match": "\\b((?:u?int(?:[0-9]+)?|bytes(?:[0-9]+)?|address|bool|string|fixed(?:[0-9]+x[0-9]+)?|ufixed(?:[0-9]+x[0-9]+)?|[A-Z][A-Za-z0-9_$]*)(?:\\s*\\[[^\\]]*\\])?)\\s+(?:(?:payable|memory|storage|calldata)\\s+)*([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=[=;,):\\[])",
+          "captures": {
+            "1": {
+              "name": "storage.type.solidity"
+            },
+            "2": {
+              "name": "variable.other.solidity"
+            }
+          }
+        },
+        {
+          "match": "\\bmapping\\s*\\([^)]*\\)\\s*(?:(?:public|private|internal)\\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=[=;,])",
+          "captures": {
+            "0": {
+              "name": "storage.type.mapping.solidity"
+            },
+            "1": {
+              "name": "variable.other.solidity"
+            }
+          }
+        }
+      ]
+    },
+    "function-calls": {
+      "patterns": [
+        {
+          "name": "entity.name.function.call.solidity",
+          "match": "\\b(?!(?:bool|address|bytes|uint|int|fixed|ufixed|if|else|for|while|do|switch|case|default|try|catch|returns|require|assert|revert|emit|new|delete|mapping|function|modifier|event|error|constructor|receive|fallback|keccak256|sha256|ripemd160|ecrecover|addmod|mulmod|gasleft|blockhash|blobhash|selfdestruct|mcopy|tload|tstore)\\b)([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=\\()"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,203 @@
+(function ()
+{
+    const VSCODE = acquireVsCodeApi();
+
+    const COMPILER_SELECT = document.getElementById('compilerSelect');
+    const REFRESH_BTN = document.getElementById('refreshVersionsBtn');
+    const ACTIVE_LABEL = document.getElementById('activeCompilerLabel');
+    const AUTO_COMPILE_CHK = document.getElementById('autoCompileChk');
+    const OPTIMIZER_CHK = document.getElementById('optimizerChk');
+    const RUNS_INPUT = document.getElementById('runsInput');
+    const VIA_IR_CHK = document.getElementById('viaIrChk');
+    const APPEND_CBOR_CHK = document.getElementById('appendCborChk');
+    const EVM_SELECT = document.getElementById('evmSelect');
+    const COMPILE_BTN = document.getElementById('compileBtn');
+    const OK_BADGE = document.getElementById('okBadge');
+    const ERR_BADGE = document.getElementById('errBadge');
+    const WARN_BADGE = document.getElementById('warnBadge');
+    const CONTRACT_SELECT = document.getElementById('contractSelect');
+    const COPY_ABI_BTN = document.getElementById('copyAbiBtn');
+    const COPY_BYTECODE_BTN = document.getElementById('copyBytecodeBtn');
+    const COPY_RUNTIME_BTN = document.getElementById('copyRuntimeBtn');
+    const FLATTEN_BTN = document.getElementById('flattenBtn');
+    const DIAG_LIST = document.getElementById('diagList');
+
+    function POST_SETTING(key, value)
+    {
+        VSCODE.postMessage({ type: 'updateSetting', key: key, value: value });
+    }
+
+    function RENDER_VERSIONS(versions, selected)
+    {
+        while (COMPILER_SELECT.options.length > 1)
+        {
+            COMPILER_SELECT.remove(1);
+        }
+        for (let i = 0; i < versions.length; i = i + 1)
+        {
+            const item = versions[i];
+            const opt = document.createElement('option');
+            opt.value = item.longVersion;
+            opt.textContent = item.longVersion;
+            COMPILER_SELECT.appendChild(opt);
+        }
+        if (selected)
+        {
+            COMPILER_SELECT.value = selected;
+        }
+    }
+
+    function RENDER_CONTRACTS(contracts)
+    {
+        CONTRACT_SELECT.innerHTML = '';
+        if (!contracts || contracts.length === 0)
+        {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No contract compiled yet';
+            CONTRACT_SELECT.appendChild(opt);
+            return;
+        }
+        for (let i = 0; i < contracts.length; i = i + 1)
+        {
+            const c = contracts[i];
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.name + ' (' + c.fileName + ')';
+            CONTRACT_SELECT.appendChild(opt);
+        }
+    }
+
+    function HANDLE_DIAG_CLICK(event)
+    {
+        const target = event.currentTarget;
+        const uri = target.getAttribute('data-uri');
+        const line = Number(target.getAttribute('data-line') || '0');
+        const col = Number(target.getAttribute('data-col') || '0');
+        VSCODE.postMessage({ type: 'openDiagnostic', uri: uri, line: line, col: col });
+    }
+
+    function RENDER_DIAGNOSTICS(items)
+    {
+        DIAG_LIST.innerHTML = '';
+        if (!items || items.length === 0)
+        {
+            const empty = document.createElement('li');
+            empty.className = 'diag-empty';
+            empty.textContent = 'No errors or warnings.';
+            DIAG_LIST.appendChild(empty);
+            return;
+        }
+        for (let i = 0; i < items.length; i = i + 1)
+        {
+            const d = items[i];
+            const li = document.createElement('li');
+            if (d.severity === 'warning')
+            {
+                li.className = 'diag-item warning';
+            }
+            else
+            {
+                li.className = 'diag-item';
+            }
+            let prefix = '';
+            if (d.code)
+            {
+                prefix = '[' + d.code + '] ';
+            }
+            li.textContent = prefix + d.message;
+            if (d.uri)
+            {
+                li.setAttribute('data-uri', d.uri);
+                li.setAttribute('data-line', String(d.line || 0));
+                li.setAttribute('data-col', String(d.col || 0));
+                li.addEventListener('click', HANDLE_DIAG_CLICK);
+            }
+            DIAG_LIST.appendChild(li);
+        }
+    }
+
+    function HANDLE_MESSAGE(event)
+    {
+        const msg = event.data;
+        if (!msg || !msg.type)
+        {
+            return;
+        }
+        if (msg.type === 'state')
+        {
+            AUTO_COMPILE_CHK.checked = Boolean(msg.settings.autoCompile);
+            OPTIMIZER_CHK.checked = Boolean(msg.settings.optimizerEnabled);
+            RUNS_INPUT.value = String(msg.settings.optimizerRuns);
+            VIA_IR_CHK.checked = Boolean(msg.settings.viaIR);
+            APPEND_CBOR_CHK.checked = Boolean(msg.settings.appendCBORMetadata);
+            EVM_SELECT.value = msg.settings.evmVersion || 'auto';
+            if (msg.versions)
+            {
+                RENDER_VERSIONS(msg.versions, msg.settings.compilerVersion || 'auto');
+            }
+            ACTIVE_LABEL.textContent = 'Active: ' + (msg.activeCompiler || 'pending…');
+            OK_BADGE.textContent = msg.statusText || 'Ready';
+            ERR_BADGE.textContent = String(msg.errorCount || 0) + ' errors';
+            WARN_BADGE.textContent = String(msg.warningCount || 0) + ' warnings';
+            RENDER_CONTRACTS(msg.contracts);
+            RENDER_DIAGNOSTICS(msg.diagnostics);
+        }
+    }
+
+    COMPILER_SELECT.addEventListener('change', function ()
+    {
+        POST_SETTING('compilerVersion', COMPILER_SELECT.value);
+    });
+    REFRESH_BTN.addEventListener('click', function ()
+    {
+        VSCODE.postMessage({ type: 'refreshVersions' });
+    });
+    AUTO_COMPILE_CHK.addEventListener('change', function ()
+    {
+        POST_SETTING('autoCompile', AUTO_COMPILE_CHK.checked);
+    });
+    OPTIMIZER_CHK.addEventListener('change', function ()
+    {
+        POST_SETTING('optimizerEnabled', OPTIMIZER_CHK.checked);
+    });
+    RUNS_INPUT.addEventListener('change', function ()
+    {
+        POST_SETTING('optimizerRuns', Number(RUNS_INPUT.value || '200'));
+    });
+    VIA_IR_CHK.addEventListener('change', function ()
+    {
+        POST_SETTING('viaIR', VIA_IR_CHK.checked);
+    });
+    APPEND_CBOR_CHK.addEventListener('change', function ()
+    {
+        POST_SETTING('appendCBORMetadata', APPEND_CBOR_CHK.checked);
+    });
+    EVM_SELECT.addEventListener('change', function ()
+    {
+        POST_SETTING('evmVersion', EVM_SELECT.value);
+    });
+    COMPILE_BTN.addEventListener('click', function ()
+    {
+        VSCODE.postMessage({ type: 'compileActive' });
+    });
+    COPY_ABI_BTN.addEventListener('click', function ()
+    {
+        VSCODE.postMessage({ type: 'copyAbi', contractId: CONTRACT_SELECT.value });
+    });
+    COPY_BYTECODE_BTN.addEventListener('click', function ()
+    {
+        VSCODE.postMessage({ type: 'copyBytecode', contractId: CONTRACT_SELECT.value });
+    });
+    COPY_RUNTIME_BTN.addEventListener('click', function ()
+    {
+        VSCODE.postMessage({ type: 'copyRuntime', contractId: CONTRACT_SELECT.value });
+    });
+    FLATTEN_BTN.addEventListener('click', function ()
+    {
+        VSCODE.postMessage({ type: 'flattenActive' });
+    });
+
+    window.addEventListener('message', HANDLE_MESSAGE);
+    VSCODE.postMessage({ type: 'ready' });
+}());

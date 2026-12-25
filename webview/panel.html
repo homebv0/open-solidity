@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{CSP_SOURCE}}; script-src 'nonce-{{NONCE}}';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solidity Compiler</title>
+  <link rel="stylesheet" href="{{STYLE_URI}}" />
+</head>
+<body>
+  <main class="panel">
+    <section class="group">
+      <label class="label" for="compilerSelect">Compiler</label>
+      <div class="row">
+        <select id="compilerSelect" class="control">
+          <option value="auto">Auto (match pragma)</option>
+        </select>
+        <button id="refreshVersionsBtn" class="btn-icon" title="Refresh list.json from binaries.soliditylang.org">↻</button>
+      </div>
+      <div class="meta-line" id="activeCompilerLabel">Active: pending…</div>
+    </section>
+
+    <section class="group">
+      <label class="checkbox-row">
+        <input type="checkbox" id="autoCompileChk" />
+        <span>Auto compile</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="optimizerChk" />
+        <span>Enable optimization</span>
+      </label>
+      <div class="row compact" id="runsRow">
+        <label class="sub-label" for="runsInput">Runs</label>
+        <input type="number" id="runsInput" class="control" min="0" max="4294967295" step="1" value="200" />
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="viaIrChk" />
+        <span>Compile via IR</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="appendCborChk" />
+        <span>Append CBOR metadata</span>
+      </label>
+      <div class="row compact">
+        <label class="sub-label" for="evmSelect">EVM Version</label>
+        <select id="evmSelect" class="control">
+          <option value="auto">default (auto)</option>
+          <option value="osaka">osaka</option>
+          <option value="prague">prague</option>
+          <option value="cancun">cancun</option>
+          <option value="shanghai">shanghai</option>
+          <option value="paris">paris</option>
+          <option value="london">london</option>
+          <option value="berlin">berlin</option>
+          <option value="istanbul">istanbul</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="group">
+      <button id="compileBtn" class="btn-primary">Compile Active File</button>
+      <div class="status-badges">
+        <span class="badge ok" id="okBadge">Ready</span>
+        <span class="badge err" id="errBadge">0 errors</span>
+        <span class="badge warn" id="warnBadge">0 warnings</span>
+      </div>
+    </section>
+
+    <section class="group">
+      <label class="label" for="contractSelect">Compiled Contract</label>
+      <select id="contractSelect" class="control">
+        <option value="">No contract compiled yet</option>
+      </select>
+      <div class="btn-grid">
+        <button id="copyAbiBtn" class="btn-secondary">Copy ABI</button>
+        <button id="copyBytecodeBtn" class="btn-secondary">Copy Bytecode</button>
+        <button id="copyRuntimeBtn" class="btn-secondary">Copy Runtime</button>
+        <button id="flattenBtn" class="btn-secondary">Flatten</button>
+      </div>
+    </section>
+
+    <section class="group">
+      <label class="label">Diagnostics</label>
+      <ul id="diagList" class="diag-list">
+        <li class="diag-empty">Open a .sol file and click Compile.</li>
+      </ul>
+    </section>
+  </main>
+  <script nonce="{{NONCE}}" src="{{SCRIPT_URI}}"></script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+{
+  "name": "open-solidity",
+  "displayName": "Open Solidity (Fast Remix-Style Editor)",
+  "description": "Fast Solidity editor and Remix-style solc-js compiler for VS Code Desktop and Web. TextMate-first highlighting; compilation is manual by default.",
+  "version": "1.1.1",
+  "publisher": "flk",
+  "license": "MIT",
+  "icon": "icons/icon.png",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Formatters",
+    "Snippets"
+  ],
+  "keywords": [
+    "solidity",
+    "ethereum",
+    "evm",
+    "remix",
+    "smart-contract",
+    "solc",
+    "web3",
+    "yul",
+    "open-source"
+  ],
+  "main": "./dist/desktop/extension.js",
+  "browser": "./dist/web/extension.js",
+  "capabilities": {
+    "virtualWorkspaces": {
+      "supported": true,
+      "description": "Fully supported on vscode.dev, github.dev, and virtual workspaces using vscode.workspace.fs and CORS-safe fetch."
+    },
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Syntax, navigation, and remote compiler version checks work; automatic remote HTTP/IPFS imports are disabled in untrusted workspaces."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "solidity",
+        "aliases": [
+          "Solidity",
+          "solidity",
+          "sol"
+        ],
+        "extensions": [
+          ".sol"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/solidity.svg",
+          "dark": "./icons/solidity.svg"
+        }
+      },
+      {
+        "id": "yul",
+        "aliases": [
+          "Yul",
+          "yul"
+        ],
+        "extensions": [
+          ".yul"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "solidity",
+        "scopeName": "source.solidity",
+        "path": "./syntaxes/solidity.tmLanguage.json"
+      },
+      {
+        "language": "yul",
+        "scopeName": "source.yul",
+        "path": "./syntaxes/yul.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "solidity",
+        "path": "./snippets/solidity.json"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "openSolidity",
+          "title": "Solidity Compiler",
+          "icon": "icons/solidity.svg"
+        }
+      ]
+    },
+    "views": {
+      "openSolidity": [
+        {
+          "type": "webview",
+          "id": "openSolidity.compilerView",
+          "name": "Solidity Compiler"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "openSolidity.compileActive",
+        "title": "Solidity: Compile Active File",
+        "icon": "$(play)"
+      },
+      {
+        "command": "openSolidity.compileWorkspace",
+        "title": "Solidity: Compile All Workspace Contracts"
+      },
+      {
+        "command": "openSolidity.selectCompilerVersion",
+        "title": "Solidity: Select Compiler Version"
+      },
+      {
+        "command": "openSolidity.toggleAutoCompile",
+        "title": "Solidity: Toggle Auto-Compile"
+      },
+      {
+        "command": "openSolidity.toggleOptimizer",
+        "title": "Solidity: Toggle Optimizer"
+      },
+      {
+        "command": "openSolidity.selectEvmVersion",
+        "title": "Solidity: Select EVM Version"
+      },
+      {
+        "command": "openSolidity.flattenActive",
+        "title": "Solidity: Flatten Active Contract"
+      },
+      {
+        "command": "openSolidity.copyAbi",
+        "title": "Solidity: Copy Contract ABI"
+      },
+      {
+        "command": "openSolidity.copyBytecode",
+        "title": "Solidity: Copy Creation Bytecode"
+      },
+      {
+        "command": "openSolidity.copyDeployedBytecode",
+        "title": "Solidity: Copy Runtime Bytecode"
+      },
+      {
+        "command": "openSolidity.computeKeccak",
+        "title": "Solidity: Compute Keccak-256 / Selector"
+      },
+      {
+        "command": "openSolidity.showStorageLayout",
+        "title": "Solidity: Show Storage Layout"
+      },
+      {
+        "command": "openSolidity.clearImportCache",
+        "title": "Solidity: Clear Import & Compiler Cache"
+      },
+      {
+        "command": "openSolidity.showOutput",
+        "title": "Solidity: Show Compiler Output"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "openSolidity.compileActive",
+          "when": "editorLangId == solidity",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "openSolidity.compileActive",
+          "when": "editorLangId == solidity",
+          "group": "openSolidity@1"
+        },
+        {
+          "command": "openSolidity.flattenActive",
+          "when": "editorLangId == solidity",
+          "group": "openSolidity@2"
+        },
+        {
+          "command": "openSolidity.copyAbi",
+          "when": "editorLangId == solidity",
+          "group": "openSolidity@3"
+        },
+        {
+          "command": "openSolidity.copyBytecode",
+          "when": "editorLangId == solidity",
+          "group": "openSolidity@4"
+        },
+        {
+          "command": "openSolidity.computeKeccak",
+          "when": "editorLangId == solidity",
+          "group": "openSolidity@5"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "openSolidity.compileActive",
+        "key": "f5",
+        "mac": "f5",
+        "when": "editorLangId == solidity"
+      },
+      {
+        "command": "openSolidity.compileActive",
+        "key": "ctrl+shift+b",
+        "mac": "cmd+shift+b",
+        "when": "editorLangId == solidity"
+      }
+    ],
+    "configuration": {
+      "title": "Open Solidity",
+      "properties": {
+        "openSolidity.compilerVersion": {
+          "type": "string",
+          "default": "auto",
+          "description": "Solidity compiler version ('auto' selects highest matching pragma from binaries.soliditylang.org, or pin e.g. 'v0.9.0+commit.e1c1dafd')."
+        },
+        "openSolidity.compilerBaseUrl": {
+          "type": "string",
+          "default": "https://binaries.soliditylang.org/emscripten-wasm32",
+          "description": "Base URL serving WebAssembly solc-js list.json and compiler builds; defaults to emscripten-wasm32 (must allow CORS for VS Code Web)."
+        },
+        "openSolidity.autoCompile": {
+          "type": "boolean",
+          "default": false,
+          "description": "Compile automatically after edits. Disabled by default to keep typing responsive; use F5 or the Compile command instead."
+        },
+        "openSolidity.autoCompileDelayMs": {
+          "type": "number",
+          "default": 1200,
+          "description": "Debounce delay in milliseconds before triggering auto-compile."
+        },
+        "openSolidity.optimizerEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable the Solidity optimizer."
+        },
+        "openSolidity.optimizerRuns": {
+          "type": "number",
+          "default": 200,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Optimizer runs parameter."
+        },
+        "openSolidity.viaIR": {
+          "type": "boolean",
+          "default": false,
+          "description": "Compile via Yul intermediate representation."
+        },
+        "openSolidity.evmVersion": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "osaka",
+            "prague",
+            "cancun",
+            "shanghai",
+            "paris",
+            "london",
+            "berlin",
+            "istanbul",
+            "petersburg",
+            "constantinople"
+          ],
+          "description": "Target EVM version ('auto' uses compiler default; note 0.9.0+ removes homestead/tangerineWhistle/spuriousDragon/byzantium)."
+        },
+        "openSolidity.appendCBORMetadata": {
+          "type": "boolean",
+          "default": true,
+          "description": "Append CBOR metadata hash to bytecode (set false to strip IPFS/metadata footer)."
+        },
+        "openSolidity.bytecodeHash": {
+          "type": "string",
+          "default": "ipfs",
+          "enum": [
+            "none",
+            "ipfs",
+            "bzzr1"
+          ],
+          "description": "Metadata bytecode hash mode sent to solc settings.metadata.bytecodeHash."
+        },
+        "openSolidity.enableRemoteImports": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow resolving HTTPS, GitHub, IPFS, and npm package imports (@openzeppelin, @uniswap) into cache / .deps."
+        },
+        "openSolidity.writeDepsToWorkspace": {
+          "type": "boolean",
+          "default": false,
+          "description": "Mirror downloaded remote imports into a workspace .deps folder just like Remix IDE."
+        },
+        "openSolidity.ipfsGateways": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "https://ipfs.io/ipfs/",
+            "https://dweb.link/ipfs/"
+          ],
+          "description": "Open public IPFS gateways used for ipfs:// imports."
+        },
+        "openSolidity.remappings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Explicit Solidity import remappings (e.g. '@openzeppelin/=lib/openzeppelin-contracts/'). Merged with remappings.txt and foundry.toml."
+        },
+        "openSolidity.verifyCompilerHashes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Verify SHA-256 and Keccak-256 digests from list.json before loading solc-js."
+        },
+        "openSolidity.enableCodeLens": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show Remix-style CodeLens above functions/contracts (gas estimates, 4-byte selectors, references, overrides)."
+        },
+        "openSolidity.enableInlayHints": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show inline parameter name and unit/selector inlay hints."
+        },
+        "openSolidity.enableInlineCompletions": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show lightweight inline ghost text completions (SPDX, pragma, NatSpec)."
+        },
+        "openSolidity.enableColorProvider": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show color decorators for CSS hex colors inside comments/NatSpec."
+        },
+        "openSolidity.formatterBraceStyle": {
+          "type": "string",
+          "default": "same-line",
+          "enum": [
+            "same-line",
+            "next-line"
+          ],
+          "description": "Opening brace placement for the built-in formatter ('same-line' or 'next-line')."
+        },
+        "openSolidity.maxImportDepth": {
+          "type": "number",
+          "default": 24,
+          "description": "Maximum transitive import recursion depth to prevent circular/runaway fetches."
+        },
+        "openSolidity.maxRemoteFileBytes": {
+          "type": "number",
+          "default": 1048576,
+          "description": "Maximum allowed byte size for a single remotely fetched import file (default 1 MiB)."
+        },
+        "openSolidity.defaultLicense": {
+          "type": "string",
+          "default": "MIT",
+          "description": "Default SPDX license identifier offered by quick fixes."
+        },
+        "openSolidity.compileOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Compile the active Solidity file when it is saved. Disabled by default."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "build:desktop": "node build.mjs",
+    "build:web": "node build.mjs",
+    "check": "node --check src/extension.js && node --check build.mjs",
+    "package": "node build.mjs && npx @vscode/vsce package",
+    "test:smoke": "node test-smoke.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/homebv0/open-solidity.git"
+  },
+  "homepage": "https://github.com/homebv0/open-solidity#readme",
+  "bugs": {
+    "url": "https://github.com/homebv0/open-solidity/issues"
+  }
+}

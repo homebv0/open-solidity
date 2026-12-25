@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "checkJs": true,
+    "allowJs": true,
+    "strict": false,
+    "moduleResolution": "node",
+    "lib": [
+      "ES2022",
+      "WebWorker"
+    ],
+    "noEmit": true
+  },
+  "include": [
+    "src/**/*.js",
+    "webview/**/*.js"
+  ]
+}

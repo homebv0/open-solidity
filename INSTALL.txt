@@ -1,0 +1,20 @@
+Open Solidity 1.1.0 — VS Code Desktop + Web
+
+Install
+1. Open VS Code / code.dev / a VS Code-compatible browser editor.
+2. Open Extensions.
+3. Use the Extensions view menu (…): Install from VSIX…
+4. Select open-solidity-remix-1.1.0.vsix.
+5. Open a .sol file. Syntax highlighting is provided by the native TextMate grammar.
+
+Performance defaults
+- Compilation is manual by default: press F5 or run “Solidity: Compile Active File”.
+- Auto-compile and compile-on-save are both opt-in.
+- No AST semantic-token generation, CodeLens, inlay hints or inline completions are registered in the editor hot path.
+
+The first compilation downloads the selected official Solidity WebAssembly compiler
+from binaries.soliditylang.org/emscripten-wasm32 and caches it in extension storage.
+Compiler downloads are hash-verified before execution. Compilation runs in a worker.
+
+Web support requires a VS Code-compatible browser host that supports web extensions,
+worker creation, and CORS access to binaries.soliditylang.org.

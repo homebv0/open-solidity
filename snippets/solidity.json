@@ -1,0 +1,194 @@
+{
+  "SPDX + Pragma 0.9.0": {
+    "prefix": "spdx09",
+    "body": [
+      "// SPDX-License-Identifier: ${1:MIT}",
+      "pragma solidity ^0.9.0;",
+      "",
+      "$0"
+    ],
+    "description": "Insert SPDX license header and Solidity ^0.9.0 pragma."
+  },
+  "SPDX + Pragma 0.8.x / 0.9.x Compatible": {
+    "prefix": "spdxcompat",
+    "body": [
+      "// SPDX-License-Identifier: ${1:MIT}",
+      "pragma solidity >=0.8.24 <0.10.0;",
+      "",
+      "$0"
+    ],
+    "description": "Insert dual 0.8.x / 0.9.x compatible pragma."
+  },
+  "Contract": {
+    "prefix": "contract",
+    "body": [
+      "/// @title ${1:ContractName}",
+      "/// @notice ${2:Short description}",
+      "contract ${1:ContractName}",
+      "{",
+      "    $0",
+      "}"
+    ],
+    "description": "Create a new Solidity contract."
+  },
+  "Interface": {
+    "prefix": "interface",
+    "body": [
+      "/// @title ${1:IContractName}",
+      "interface ${1:IContractName}",
+      "{",
+      "    $0",
+      "}"
+    ],
+    "description": "Create a new Solidity interface."
+  },
+  "Library": {
+    "prefix": "library",
+    "body": [
+      "library ${1:LibName}",
+      "{",
+      "    $0",
+      "}"
+    ],
+    "description": "Create a new Solidity library."
+  },
+  "Function": {
+    "prefix": "fn",
+    "body": [
+      "/// @notice ${5:Description}",
+      "function ${1:name}(${2:uint256 value}) ${3|external,public,internal,private|} ${4|view,pure,payable,|} returns (${6:uint256})",
+      "{",
+      "    $0",
+      "}"
+    ],
+    "description": "Solidity function template."
+  },
+  "Custom Error + Require": {
+    "prefix": "errreq",
+    "body": [
+      "error ${1:InvalidValue}(uint256 provided);",
+      "",
+      "require(${2:condition}, ${1:InvalidValue}(${3:value}));"
+    ],
+    "description": "Custom error with Solidity 0.8.26+/0.9.0 require(cond, Error(...)) syntax."
+  },
+  "Event": {
+    "prefix": "event",
+    "body": [
+      "event ${1:EventName}(${2:address indexed caller}, ${3:uint256 value});"
+    ],
+    "description": "Solidity event declaration."
+  },
+  "Modifier (0.9.0 Non-Virtual)": {
+    "prefix": "modifier",
+    "body": [
+      "modifier ${1:onlyAuthorized}()",
+      "{",
+      "    require(${2:msg.sender == owner}, ${3:Unauthorized}());",
+      "    _;",
+      "}"
+    ],
+    "description": "Non-virtual modifier compliant with Solidity 0.9.0."
+  },
+  "Inline Assembly (Yul)": {
+    "prefix": "asm",
+    "body": [
+      "assembly (\"memory-safe\")",
+      "{",
+      "    $0",
+      "}"
+    ],
+    "description": "Memory-safe inline Yul assembly block."
+  },
+  "Unchecked Block": {
+    "prefix": "unchecked",
+    "body": [
+      "unchecked",
+      "{",
+      "    $0",
+      "}"
+    ],
+    "description": "Unchecked arithmetic block."
+  },
+  "Receive / Fallback": {
+    "prefix": "recfb",
+    "body": [
+      "receive() external payable {}",
+      "fallback() external payable {}"
+    ],
+    "description": "Receive and fallback payable handlers."
+  },
+  "Minimal ERC-20 Skeleton": {
+    "prefix": "erc20",
+    "body": [
+      "// SPDX-License-Identifier: MIT",
+      "pragma solidity ^0.9.0;",
+      "",
+      "contract ${1:MinimalToken}",
+      "{",
+      "    string public name;",
+      "    string public symbol;",
+      "    uint8 public constant decimals = 18;",
+      "    uint256 public totalSupply;",
+      "",
+      "    mapping(address => uint256) public balanceOf;",
+      "    mapping(address => mapping(address => uint256)) public allowance;",
+      "",
+      "    event Transfer(address indexed from, address indexed to, uint256 value);",
+      "    event Approval(address indexed owner, address indexed spender, uint256 value);",
+      "    error InsufficientBalance(uint256 available, uint256 required);",
+      "    error InsufficientAllowance(uint256 available, uint256 required);",
+      "",
+      "    constructor(string memory _name, string memory _symbol, uint256 _initialSupply)",
+      "    {",
+      "        name = _name;",
+      "        symbol = _symbol;",
+      "        totalSupply = _initialSupply;",
+      "        balanceOf[msg.sender] = _initialSupply;",
+      "        emit Transfer(address(0), msg.sender, _initialSupply);",
+      "    }",
+      "",
+      "    function transfer(address to, uint256 value) external returns (bool)",
+      "    {",
+      "        _transfer(msg.sender, to, value);",
+      "        return true;",
+      "    }",
+      "",
+      "    function approve(address spender, uint256 value) external returns (bool)",
+      "    {",
+      "        allowance[msg.sender][spender] = value;",
+      "        emit Approval(msg.sender, spender, value);",
+      "        return true;",
+      "    }",
+      "",
+      "    function transferFrom(address from, address to, uint256 value) external returns (bool)",
+      "    {",
+      "        uint256 allowed = allowance[from][msg.sender];",
+      "        if (allowed != type(uint256).max)",
+      "        {",
+      "            require(allowed >= value, InsufficientAllowance(allowed, value));",
+      "            unchecked",
+      "            {",
+      "                allowance[from][msg.sender] = allowed - value;",
+      "            }",
+      "        }",
+      "        _transfer(from, to, value);",
+      "        return true;",
+      "    }",
+      "",
+      "    function _transfer(address from, address to, uint256 value) internal",
+      "    {",
+      "        uint256 bal = balanceOf[from];",
+      "        require(bal >= value, InsufficientBalance(bal, value));",
+      "        unchecked",
+      "        {",
+      "            balanceOf[from] = bal - value;",
+      "            balanceOf[to] += value;",
+      "        }",
+      "        emit Transfer(from, to, value);",
+      "    }",
+      "}"
+    ],
+    "description": "Zero-dependency minimal ERC-20 token (Solidity 0.9.0)."
+  }
+}

@@ -1,0 +1,108 @@
+// @ts-check
+'use strict';
+
+/**
+ * Returns self-contained worker JavaScript usable inside BOTH:
+ * - Browser Blob Web Workers (`new Worker(blobUrl)`) on vscode.dev
+ * - Node.js `worker_threads` (`new Worker(code, { eval: true })`) on VS Code Desktop
+ * Zero external imports or relative requires.
+ * @returns {string}
+ */
+function GET_SOLC_WORKER_SOURCE()
+{
+    return [
+        "'use strict';",
+        "let ACTIVE_VERSION = '';",
+        "let ACTIVE_MODULE = null;",
+        "let ACTIVE_COMPILE = null;",
+        "function SETUP_WRAPPER(soljson)",
+        "{",
+        "    if (!soljson || typeof soljson.cwrap !== 'function') { return null; }",
+        "    let compileFn = null;",
+        "    if (soljson._solidity_compile)",
+        "    {",
+        "        compileFn = soljson.cwrap('solidity_compile', 'string', ['string', 'number', 'number']);",
+        "    }",
+        "    else if (soljson._compileStandard)",
+        "    {",
+        "        compileFn = soljson.cwrap('compileStandard', 'string', ['string', 'number']);",
+        "    }",
+        "    if (!compileFn) { return null; }",
+        "    let resetFn = null;",
+        "    if (soljson._solidity_reset) { resetFn = soljson.cwrap('solidity_reset', null, []); }",
+        "    return function (inputJson)",
+        "    {",
+        "        try { return compileFn(inputJson, 0, 0); }",
+        "        finally { if (resetFn) { try { resetFn(); } catch (_e) {} } }",
+        "    };",
+        "}",
+        "async function LOAD_COMPILER(version, code)",
+        "{",
+        "    if (ACTIVE_VERSION === version && ACTIVE_COMPILE) { return; }",
+        "    let loaded = null;",
+        "    if (typeof self !== 'undefined' && typeof self.importScripts === 'function' && typeof Blob !== 'undefined' && typeof URL !== 'undefined')",
+        "    {",
+        "        globalThis.Module = {};",
+        "        const compilerBlob = new Blob([code], { type: 'text/javascript' });",
+        "        const compilerUrl = URL.createObjectURL(compilerBlob);",
+        "        try { self.importScripts(compilerUrl); }",
+        "        finally { URL.revokeObjectURL(compilerUrl); }",
+        "        loaded = globalThis.Module;",
+        "    }",
+        "    else",
+        "    {",
+        "        const moduleObj = { exports: {} };",
+        "        const factory = new Function('module', 'exports', 'globalThis', code + '\\n;if (typeof Module !== \"undefined\") { return Module; } return module.exports;');",
+        "        loaded = factory(moduleObj, moduleObj.exports, globalThis);",
+        "        if (loaded && typeof loaded.then === 'function') { loaded = await loaded; }",
+        "        if ((!loaded || typeof loaded.cwrap !== 'function') && moduleObj.exports && typeof moduleObj.exports.cwrap === 'function')",
+        "        {",
+        "            loaded = moduleObj.exports;",
+        "        }",
+        "    }",
+        "    if (loaded && loaded.ready && typeof loaded.ready.then === 'function') { loaded = await loaded.ready; }",
+        "    ACTIVE_MODULE = loaded && typeof loaded.cwrap === 'function' ? loaded : globalThis.Module;",
+        "    ACTIVE_COMPILE = SETUP_WRAPPER(ACTIVE_MODULE);",
+        "    ACTIVE_VERSION = version;",
+        "}",
+        "async function HANDLE_MESSAGE(msg, postFn)",
+        "{",
+        "    try",
+        "    {",
+        "        if (!msg || msg.type !== 'compile') { return; }",
+        "        await LOAD_COMPILER(msg.version, msg.compilerCode);",
+        "        if (!ACTIVE_COMPILE)",
+        "        {",
+        "            postFn({ id: msg.id, error: 'Failed to initialize soljson cwrap interface.' });",
+        "            return;",
+        "        }",
+        "        const rawOutput = ACTIVE_COMPILE(msg.inputJson);",
+        "        postFn({ id: msg.id, output: rawOutput });",
+        "    }",
+        "    catch (err)",
+        "    {",
+        "        let errId = 0;",
+        "        if (msg && msg.id) { errId = msg.id; }",
+        "        let errText = String(err);",
+        "        if (err && err.stack) { errText = String(err.stack); }",
+        "        postFn({ id: errId, error: errText });",
+        "    }",
+        "}",
+        "if (typeof self !== 'undefined' && typeof self.postMessage === 'function')",
+        "{",
+        "    self.addEventListener('message', function (ev) { HANDLE_MESSAGE(ev.data, function (r) { self.postMessage(r); }); });",
+        "}",
+        "else if (typeof require === 'function')",
+        "{",
+        "    const wt = require('node:worker_threads');",
+        "    if (wt && wt.parentPort)",
+        "    {",
+        "        wt.parentPort.on('message', function (d) { HANDLE_MESSAGE(d, function (r) { wt.parentPort.postMessage(r); }); });",
+        "    }",
+        "}"
+    ].join('\n');
+}
+
+module.exports = {
+    GET_SOLC_WORKER_SOURCE
+};

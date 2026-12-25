@@ -1,0 +1,1 @@
+29f02eabbd7fb3c652fc55104a5aecd67104086fbceccc896b732c2f3c8851eb  open-solidity-remix-1.1.0.vsix

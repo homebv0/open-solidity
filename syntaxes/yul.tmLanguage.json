@@ -1,0 +1,49 @@
+{
+  "name": "Yul",
+  "scopeName": "source.yul",
+  "fileTypes": [
+    "yul"
+  ],
+  "patterns": [
+    {
+      "match": "//.*$",
+      "name": "comment.line.double-slash.yul"
+    },
+    {
+      "begin": "/\\*",
+      "end": "\\*/",
+      "name": "comment.block.yul"
+    },
+    {
+      "match": "\\b(let|function|if|switch|case|default|for|break|continue|leave|object|code|data)\\b",
+      "name": "keyword.control.yul"
+    },
+    {
+      "match": ":=",
+      "name": "keyword.operator.assignment.yul"
+    },
+    {
+      "match": "\\b(true|false)\\b",
+      "name": "constant.language.boolean.yul"
+    },
+    {
+      "match": "\\b0[xX][0-9a-fA-F_]+\\b|\\b[0-9]+\\b",
+      "name": "constant.numeric.yul"
+    },
+    {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.yul",
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.yul"
+        }
+      ]
+    },
+    {
+      "name": "support.function.opcode.yul",
+      "match": "\\b(stop|add|sub|mul|div|sdiv|mod|smod|exp|not|lt|gt|slt|sgt|eq|iszero|and|or|xor|byte|shl|shr|sar|addmod|mulmod|signextend|keccak256|pop|mload|mstore|mstore8|sload|sstore|tload|tstore|mcopy|msize|gas|address|balance|selfbalance|caller|callvalue|calldataload|calldatasize|calldatacopy|codesize|codecopy|extcodesize|extcodecopy|returndatasize|returndatacopy|extcodehash|create|create2|call|callcode|delegatecall|staticcall|return|revert|invalid|selfdestruct|log0|log1|log2|log3|log4|chainid|basefee|blobbasefee|origin|gasprice|blockhash|blobhash|coinbase|timestamp|number|prevrandao|gaslimit|memoryguard|verbatim_[0-9]+i_[0-9]+o|dataoffset|datasize|datacopy|setimmutable|loadimmutable)\\b"
+    }
+  ]
+}
