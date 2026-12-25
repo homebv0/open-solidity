@@ -90,13 +90,17 @@ def gather_files() -> list[Path]:
         if not directory.exists():
             continue
         for path in directory.rglob("*"):
-            if path.is_file():
+            if path.is_file() and path.relative_to(ROOT).as_posix() != "webview/index.html":
                 files.append(path)
     return sorted(files, key=lambda p: p.relative_to(ROOT).as_posix())
 
 
 def main() -> None:
-    for required in (ROOT / "dist/desktop/extension.js", ROOT / "dist/web/extension.js"):
+    for required in (
+        ROOT / "dist/desktop/extension.js",
+        ROOT / "dist/web/extension.js",
+        ROOT / "webview/panel.bundle.js",
+    ):
         if not required.is_file():
             raise SystemExit(f"Missing build output: {required}. Run `npm run build` first.")
     with zipfile.ZipFile(OUT, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

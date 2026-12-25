@@ -16,7 +16,7 @@ const { ERROR_CODE_DOCS } = require('../core/constants');
 const { IS_SOLIDITY_09_OR_LATER } = require('../core/semverUtils');
 
 /**
- * Provides red ('E') and yellow ('W') Explorer badges matching Remix IDE's file tree behavior.
+ * Provides red ('E') and yellow ('W') file decorations for diagnostics.
  */
 class SolidityFileDecorationProvider
 {

@@ -143,7 +143,7 @@ class SolidityRenameProvider
 }
 
 /**
- * CodeLensProvider showing Remix-style inline gas, Keccak-256 selector, references, and Compile actions.
+ * CodeLensProvider showing inline gas, Keccak-256 selector, references, and Compile actions.
  */
 class SolidityCodeLensProvider
 {

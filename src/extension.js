@@ -24,6 +24,10 @@ const { SolidityDocumentSymbolProvider, SolidityWorkspaceSymbolProvider } = requ
 const { SolidityCodeActionProvider } = require('./providers/codeActionProvider');
 const { SolidityFormattingProvider } = require('./providers/formattingProvider');
 const {
+    SEMANTIC_TOKENS_LEGEND,
+    SoliditySemanticTokensProvider
+} = require('./providers/semanticTokensProvider');
+const {
     SoliditySignatureHelpProvider,
     SolidityRenameProvider,
     SolidityFoldingRangeProvider
@@ -48,6 +52,7 @@ class OpenSolidityController
         this.fileDecorations = new SolidityFileDecorationProvider();
         this.astIndex = new AstIndex();
         this.importResolver = new ImportResolver(context, this.output);
+        this.semanticTokensProvider = new SoliditySemanticTokensProvider(this.astIndex, this.importResolver);
         this.registry = new SolcRegistry(context, this.output);
         this.compilerHost = new CompilerHost(this.registry, this.importResolver, this.output);
         this.webviewProvider = new CompilerWebviewProvider(context, this);
@@ -66,6 +71,8 @@ class OpenSolidityController
         this.lastStatusText = 'Ready';
         /** @type {any} */
         this.debounceTimer = null;
+        this.compileCount = 0;
+        this.lastCompileFailed = true;
     }
 
     /**
@@ -96,7 +103,8 @@ class OpenSolidityController
             contracts.push({
                 id: c.id,
                 name: c.name,
-                fileName: c.sourceKey.split('/').pop() || c.sourceKey
+                fileName: c.sourceKey.split('/').pop() || c.sourceKey,
+                hasBytecode: Boolean(c.bytecode)
             });
         });
 
@@ -119,13 +127,16 @@ class OpenSolidityController
             statusText: this.lastStatusText,
             errorCount: this.lastErrorCount,
             warningCount: this.lastWarningCount,
+            compiling: this.compileCount > 0,
+            compileFailed: this.lastCompileFailed,
+            workspaceTrusted: vscode.workspace.isTrusted,
             contracts: contracts,
             diagnostics: this.lastDiagItems
         });
     }
 
     /**
-     * Handles messages originating from the Remix-style Compiler sidebar webview.
+     * Handles messages originating from the compiler sidebar webview.
      * @param {any} msg
      */
     async handleWebviewMessage(msg)
@@ -168,6 +179,10 @@ class OpenSolidityController
         else if (msg.type === 'copyRuntime')
         {
             await this.copyContractArtifact('deployedBytecode', msg.contractId);
+        }
+        else if (msg.type === 'requestDeploymentArtifact')
+        {
+            this.sendDeploymentArtifact(msg.contractId);
         }
         else if (msg.type === 'flattenActive')
         {
@@ -219,6 +234,8 @@ class OpenSolidityController
      */
     async compileDocument(document)
     {
+        this.compileCount = this.compileCount + 1;
+        this.lastCompileFailed = true;
         this.lastStatusText = 'Compiling…';
         this.statusBar.text = '$(sync~spin) Compiling Solidity…';
         this.syncUi();
@@ -227,10 +244,12 @@ class OpenSolidityController
             const result = await this.compilerHost.compileDocument(document);
             this.lastCompile = result;
             this.astIndex.updateFromSolcOutput(result.output, result.sources, result.compilerVersion);
+            this.semanticTokensProvider.refresh();
             const summary = APPLY_COMPILE_DIAGNOSTICS(this.diagnostics, this.fileDecorations, document, result);
             this.lastErrorCount = summary.errorCount;
             this.lastWarningCount = summary.warningCount;
             this.lastDiagItems = summary.items;
+            this.lastCompileFailed = summary.errorCount > 0;
             if (summary.errorCount > 0)
             {
                 this.lastStatusText = 'Failed';
@@ -252,7 +271,11 @@ class OpenSolidityController
             this.output.appendLine('[compile] Fatal error: ' + errText);
             vscode.window.showErrorMessage('Open Solidity compilation failed: ' + String(err));
         }
-        this.syncUi();
+        finally
+        {
+            this.compileCount = Math.max(0, this.compileCount - 1);
+            this.syncUi();
+        }
     }
 
     async compileActiveEditor()
@@ -354,6 +377,54 @@ class OpenSolidityController
         vscode.window.showInformationMessage('Copied ' + contract.name + ' ' + field + ' to clipboard.');
     }
 
+    /**
+     * Sends only the selected, successfully compiled creation artifact to the webview.
+     * @param {string} contractId
+     */
+    sendDeploymentArtifact(contractId)
+    {
+        if (!vscode.workspace.isTrusted)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'Trust this workspace before deploying a contract.'
+            });
+            return;
+        }
+        if (this.compileCount > 0)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'Wait for compilation to finish before deploying.'
+            });
+            return;
+        }
+        if (this.lastCompileFailed || this.lastErrorCount > 0)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'Compile successfully with no errors before deploying.'
+            });
+            return;
+        }
+        const contract = this.astIndex.compiledContracts.get(contractId);
+        if (!contract || !contract.bytecode)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'The selected contract has no deployable creation bytecode. Compile a concrete contract first.'
+            });
+            return;
+        }
+        this.webviewProvider.postMessage({
+            type: 'deploymentArtifact',
+            contractId: contract.id,
+            name: contract.name,
+            abi: contract.abi,
+            bytecode: contract.bytecode
+        });
+    }
+
     async flattenActiveEditor()
     {
         const editor = vscode.window.activeTextEditor;
@@ -412,6 +483,7 @@ class OpenSolidityController
             clearTimeout(this.debounceTimer);
         }
         this.compilerHost.dispose();
+        this.semanticTokensProvider.dispose();
         this.diagnostics.dispose();
         this.statusBar.dispose();
         this.output.dispose();
@@ -443,6 +515,11 @@ function activate(context)
         vscode.languages.registerRenameProvider(SOL_SELECTOR, new SolidityRenameProvider(controller.astIndex, controller.importResolver)),
         vscode.languages.registerDocumentSymbolProvider(SOL_SELECTOR, new SolidityDocumentSymbolProvider(controller.astIndex, controller.importResolver)),
         vscode.languages.registerWorkspaceSymbolProvider(new SolidityWorkspaceSymbolProvider(controller.astIndex, controller.importResolver)),
+        vscode.languages.registerDocumentSemanticTokensProvider(
+            SOL_SELECTOR,
+            controller.semanticTokensProvider,
+            SEMANTIC_TOKENS_LEGEND
+        ),
         vscode.languages.registerCodeActionsProvider(SOL_SELECTOR, new SolidityCodeActionProvider(), {
             providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.Refactor]
         }),
@@ -526,6 +603,10 @@ function activate(context)
             {
                 controller.compileDocument(doc);
             }
+        }),
+        vscode.workspace.onDidChangeWorkspaceTrust(function ()
+        {
+            controller.syncUi();
         })
     );
 

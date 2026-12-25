@@ -63,11 +63,11 @@ function FORMAT_NUMERIC_UNIT_HOVER(lineText, character)
 }
 
 /**
- * Rich Remix-style hover provider:
+ * Rich Solidity hover provider:
  * - AST symbol signature, visibility, mutability, NatSpec docs
  * - Keccak-256 4-byte selector / event topic0 hash
  * - Compiler gas estimates
- * - Solidity compiler error code docs (like Remix's error tooltip)
+ * - Solidity compiler error code documentation
  * - EIP-55 address checksum check
  * - Built-in functions, globals, Yul opcodes, numeric unit conversions
  */

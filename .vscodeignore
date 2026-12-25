@@ -1,0 +1,11 @@
+INSTALL.txt
+SHA256SUMS.txt
+build.mjs
+jsconfig.json
+package-vsix.py
+src/**
+test/**
+test-smoke.js
+webview/deployment.js
+webview/index.html
+webview/panel.js

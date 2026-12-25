@@ -15,7 +15,7 @@ const {
 const { RELATIVE_POSIX_PATH, DIRNAME_POSIX_PATH } = require('../core/posixPath');
 
 /**
- * Provides Remix-parity completions: keywords, types, globals, member access,
+ * Provides Solidity completions: keywords, types, globals, member access,
  * workspace + @openzeppelin/@uniswap import paths, NatSpec tags, SPDX, pragma, and AST symbols.
  */
 class SolidityCompletionProvider

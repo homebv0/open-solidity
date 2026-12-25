@@ -29,7 +29,7 @@ const TOKEN_MODIFIERS = [
 const SEMANTIC_TOKENS_LEGEND = new vscode.SemanticTokensLegend(TOKEN_TYPES, TOKEN_MODIFIERS);
 
 /**
- * AST-backed SemanticTokensProvider giving Remix-plus semantic color accuracy.
+ * AST-backed semantic token provider for Solidity symbol coloring.
  */
 class SoliditySemanticTokensProvider
 {
@@ -41,6 +41,18 @@ class SoliditySemanticTokensProvider
     {
         this.astIndex = astIndex;
         this.importResolver = importResolver;
+        this.changeEmitter = new vscode.EventEmitter();
+        this.onDidChangeSemanticTokens = this.changeEmitter.event;
+    }
+
+    refresh()
+    {
+        this.changeEmitter.fire();
+    }
+
+    dispose()
+    {
+        this.changeEmitter.dispose();
     }
 
     /**

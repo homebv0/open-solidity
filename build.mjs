@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { build as BUILD } from 'esbuild';
 
 const ROOT = process.cwd();
 const ENTRY = 'src/extension.js';
@@ -78,3 +79,14 @@ function BUILD_TARGET(target)
 }
 
 for (const target of TARGETS) BUILD_TARGET(target);
+
+await BUILD({
+    entryPoints: [path.join(ROOT, 'webview', 'panel.js')],
+    outfile: path.join(ROOT, 'webview', 'panel.bundle.js'),
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2020',
+    minify: true,
+    legalComments: 'inline'
+});

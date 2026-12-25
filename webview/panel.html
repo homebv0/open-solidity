@@ -79,6 +79,16 @@
       </div>
     </section>
 
+    <details class="group deploy-group">
+      <summary class="label">Deploy with wallet</summary>
+      <p class="meta-line">Deploys the selected contract to the wallet’s current network. Review and approve the transaction in your wallet.</p>
+      <label class="sub-label" for="constructorArgsInput">Constructor arguments (JSON array)</label>
+      <textarea id="constructorArgsInput" class="control deploy-args" spellcheck="false" placeholder='["0x1234...", "42"]'></textarea>
+      <button id="deployBtn" class="btn-secondary" disabled>Deploy selected contract</button>
+      <div class="meta-line" id="deployStatus" role="status" aria-live="polite">Compile a contract to enable deployment.</div>
+      <pre class="deploy-result" id="deployResult" hidden></pre>
+    </details>
+
     <section class="group">
       <label class="label">Diagnostics</label>
       <ul id="diagList" class="diag-list">

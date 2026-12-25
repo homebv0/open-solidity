@@ -279,11 +279,11 @@
       "patterns": [
         {
           "name": "keyword.control.solidity",
-          "match": "\\\\b(if|else|for|while|do|break|continue|return|returns|try|catch|revert|emit|unchecked|new|delete|layout|at|as|from|is|using|global|mapping|anonymous|indexed|assembly|switch|case|default)\\\\b"
+          "match": "\\b(if|else|for|while|do|break|continue|return|returns|try|catch|revert|emit|unchecked|new|delete|layout|at|as|from|is|using|global|mapping|anonymous|indexed|assembly|switch|case|default)\\b"
         },
         {
           "name": "keyword.other.declaration.solidity",
-          "match": "\\\\b(constructor|receive|fallback|abstract|contract|interface|library|struct|enum|function|modifier|event|error|type)\\\\b"
+          "match": "\\b(constructor|receive|fallback|abstract|contract|interface|library|struct|enum|function|modifier|event|error|type)\\b"
         },
         {
           "name": "constant.language.boolean.solidity",
@@ -292,8 +292,12 @@
       ]
     },
     "storage-and-visibility": {
-      "name": "storage.modifier.solidity",
-      "match": "\\b(public|private|internal|external|pure|view|payable|nonpayable|virtual|override|constant|immutable|transient|memory|storage|calldata|indexed|anonymous)\\b"
+      "patterns": [
+        {
+          "name": "storage.modifier.cs",
+          "match": "\\b(public|private|internal|external|pure|view|payable|nonpayable|virtual|override|constant|immutable|transient|memory|storage|calldata|indexed|anonymous)\\b"
+        }
+      ]
     },
     "types": {
       "patterns": [
@@ -311,7 +315,7 @@
         },
         {
           "name": "support.function.builtin.solidity",
-          "match": "\\\\b(require|assert|keccak256|sha256|ripemd160|ecrecover|addmod|mulmod|gasleft|blockhash|blobhash|selfdestruct|mcopy|tload|tstore|prevrandao)\\\\b"
+          "match": "\\b(require|assert|keccak256|sha256|ripemd160|ecrecover|addmod|mulmod|gasleft|blockhash|blobhash|selfdestruct|mcopy|tload|tstore|prevrandao)\\b"
         }
       ]
     },
@@ -330,23 +334,32 @@
     "variable-declarations": {
       "patterns": [
         {
-          "match": "\\b((?:u?int(?:[0-9]+)?|bytes(?:[0-9]+)?|address|bool|string|fixed(?:[0-9]+x[0-9]+)?|ufixed(?:[0-9]+x[0-9]+)?|[A-Z][A-Za-z0-9_$]*)(?:\\s*\\[[^\\]]*\\])?)\\s+(?:(?:payable|memory|storage|calldata)\\s+)*([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=[=;,):\\[])",
+          "match": "\\b((?:u?int(?:[0-9]+)?|bytes(?:[0-9]+)?|address|bool|string|fixed(?:[0-9]+x[0-9]+)?|ufixed(?:[0-9]+x[0-9]+)?|[A-Z][A-Za-z0-9_$]*)(?:\\s*\\[[^\\]]*\\])?)\\s+(?:(payable)\\s+)?(?:(memory|storage|calldata)\\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=[=;,):\\[])",
           "captures": {
             "1": {
               "name": "storage.type.solidity"
             },
             "2": {
+              "name": "storage.modifier.cs"
+            },
+            "3": {
+              "name": "storage.modifier.cs"
+            },
+            "4": {
               "name": "variable.other.solidity"
             }
           }
         },
         {
-          "match": "\\bmapping\\s*\\([^)]*\\)\\s*(?:(?:public|private|internal)\\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=[=;,])",
+          "match": "\\b(mapping\\s*\\([^)]*\\))\\s*(?:(public|private|internal|memory|storage|calldata)\\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*(?=[=;,])",
           "captures": {
-            "0": {
-              "name": "storage.type.mapping.solidity"
-            },
             "1": {
+              "name": "storage.type.mapping.cs"
+            },
+            "2": {
+              "name": "storage.modifier.cs"
+            },
+            "3": {
               "name": "variable.other.solidity"
             }
           }

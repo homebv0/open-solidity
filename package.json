@@ -1,9 +1,9 @@
 {
   "name": "open-solidity",
-  "displayName": "Open Solidity (Fast Remix-Style Editor)",
-  "description": "Fast Solidity editor and Remix-style solc-js compiler for VS Code Desktop and Web. TextMate-first highlighting; compilation is manual by default.",
-  "version": "1.1.1",
-  "publisher": "flk",
+  "displayName": "Open Solidity",
+  "description": "Solidity language support and compiler for VS Code. Fetches hash-checked solc-js builds; remote imports and wallet-approved deployment are documented and optional.",
+  "version": "1.1.3",
+  "publisher": "homebv0",
   "license": "MIT",
   "icon": "icons/icon.png",
   "engines": {
@@ -19,7 +19,6 @@
     "solidity",
     "ethereum",
     "evm",
-    "remix",
     "smart-contract",
     "solc",
     "web3",
@@ -35,7 +34,7 @@
     },
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Syntax, navigation, and remote compiler version checks work; automatic remote HTTP/IPFS imports are disabled in untrusted workspaces."
+      "description": "Syntax, navigation, and compiler version checks work; remote imports and wallet deployment are disabled in untrusted workspaces."
     }
   },
   "contributes": {
@@ -78,6 +77,59 @@
         "language": "yul",
         "scopeName": "source.yul",
         "path": "./syntaxes/yul.tmLanguage.json"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "solidity",
+        "scopes": {
+          "class": [
+            "entity.name.type.class.cs",
+            "entity.name.type.class",
+            "entity.name.type"
+          ],
+          "interface": [
+            "entity.name.type.interface.cs",
+            "entity.name.type.interface",
+            "entity.name.type"
+          ],
+          "struct": [
+            "entity.name.type.struct.cs",
+            "entity.name.type.struct",
+            "entity.name.type"
+          ],
+          "enum": [
+            "entity.name.type.enum.cs",
+            "entity.name.type.enum",
+            "entity.name.type"
+          ],
+          "enumMember": [
+            "variable.other.enummember.cs",
+            "variable.other.enummember",
+            "constant.other.enum"
+          ],
+          "type": [
+            "entity.name.type.cs",
+            "entity.name.type"
+          ],
+          "function": [
+            "entity.name.function.cs",
+            "entity.name.function"
+          ],
+          "event": [
+            "variable.other.event.cs",
+            "variable.other.event",
+            "entity.name.function"
+          ],
+          "property": [
+            "variable.other.property.cs",
+            "variable.other.property"
+          ],
+          "variable": [
+            "variable.other.cs",
+            "variable.other"
+          ]
+        }
       }
     ],
     "snippets": [
@@ -294,7 +346,7 @@
         "openSolidity.writeDepsToWorkspace": {
           "type": "boolean",
           "default": false,
-          "description": "Mirror downloaded remote imports into a workspace .deps folder just like Remix IDE."
+          "description": "Mirror downloaded remote imports into a workspace .deps folder for local builds."
         },
         "openSolidity.ipfsGateways": {
           "type": "array",
@@ -323,7 +375,7 @@
         "openSolidity.enableCodeLens": {
           "type": "boolean",
           "default": false,
-          "description": "Show Remix-style CodeLens above functions/contracts (gas estimates, 4-byte selectors, references, overrides)."
+          "description": "Show CodeLens above functions/contracts (gas estimates, 4-byte selectors, references, overrides)."
         },
         "openSolidity.enableInlayHints": {
           "type": "boolean",
@@ -376,13 +428,13 @@
     "build": "node build.mjs",
     "build:desktop": "node build.mjs",
     "build:web": "node build.mjs",
-    "check": "node --check src/extension.js && node --check build.mjs",
+    "check": "node --check src/extension.js && node --check src/providers/taskAndViewProvider.js && node --check webview/panel.js && node --check webview/deployment.js && node --check build.mjs",
     "package": "node build.mjs && npx @vscode/vsce package",
     "test:smoke": "node test-smoke.js"
   },
-  "dependencies": {},
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "ethers": "^6.18.0"
   },
   "repository": {
     "type": "git",

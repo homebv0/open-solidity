@@ -6,7 +6,7 @@ const { SPDX_LICENSES } = require('../core/constants');
 const { CHECK_EIP55_CHECKSUM } = require('../core/hashUtils');
 
 /**
- * Provides all classic Remix IDE Quick Fixes plus Solidity 0.9.0 migration actions:
+ * Provides Solidity Quick Fixes and Solidity 0.9.0 migration actions:
  * - Missing SPDX license (1878)
  * - Missing pragma solidity (3420)
  * - Missing visibility (4937)

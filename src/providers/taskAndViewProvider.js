@@ -44,7 +44,7 @@ class SolidityTaskProvider
 }
 
 /**
- * Remix-style Solidity Compiler Activity Bar Webview (pure HTML / native nested CSS / vanilla JS).
+ * Solidity Compiler Activity Bar Webview.
  */
 class CompilerWebviewProvider
 {
@@ -92,7 +92,7 @@ class CompilerWebviewProvider
 
         const htmlUri = vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.html');
         const cssUri = webviewView.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.css'));
-        const jsUri = webviewView.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.js'));
+        const jsUri = webviewView.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.bundle.js'));
         const rawBytes = await vscode.workspace.fs.readFile(htmlUri);
         const nonce = this.createNonce();
         const html = new TextDecoder('utf-8').decode(rawBytes)
@@ -115,9 +115,18 @@ class CompilerWebviewProvider
      */
     postState(payload)
     {
+        this.postMessage(Object.assign({ type: 'state' }, payload));
+    }
+
+    /**
+     * Sends a message to the active compiler panel.
+     * @param {Record<string, any>} message
+     */
+    postMessage(message)
+    {
         if (this.view)
         {
-            this.view.webview.postMessage(Object.assign({ type: 'state' }, payload));
+            this.view.webview.postMessage(message);
         }
     }
 }

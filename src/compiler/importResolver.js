@@ -473,7 +473,7 @@ class ImportResolver
             }
         }
 
-        // 5. Remote npm / open-source fallback for bare imports (Remix-style @openzeppelin, @uniswap, etc.)
+        // 5. Remote npm / open-source fallback for bare imports such as @openzeppelin and @uniswap.
         if (allowRemote && !importPath.startsWith('./') && !importPath.startsWith('../'))
         {
             const urls = EXPAND_REMOTE_URLS(importPath, ipfsGateways);

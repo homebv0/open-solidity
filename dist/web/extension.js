@@ -12,8 +12,8 @@ const { ImportResolver } = __require("src/compiler/importResolver.js");
 const { SolcRegistry } = __require("src/compiler/solcRegistry.js");
 const { CompilerHost } = __require("src/compiler/compilerHost.js");
 const { FLATTEN_SOURCES } = __require("src/compiler/flattener.js");
-const { SolidityFileDecorationProvider, APPLY_COMPILE_DIAGNOSTICS, RUN_LOCAL_STATIC_CHECKS } = __require("src/providers/diagnosticsProvider.js");
-const { SolidityCompletionProvider, SolidityInlineCompletionProvider } = __require("src/providers/completionProvider.js");
+const { SolidityFileDecorationProvider, APPLY_COMPILE_DIAGNOSTICS } = __require("src/providers/diagnosticsProvider.js");
+const { SolidityCompletionProvider } = __require("src/providers/completionProvider.js");
 const { SolidityHoverProvider } = __require("src/providers/hoverProvider.js");
 const {
     SolidityDefinitionProvider,
@@ -22,23 +22,19 @@ const {
     SolidityImplementationProvider,
     SolidityReferenceProvider,
     SolidityDocumentHighlightProvider,
-    SolidityDocumentLinkProvider,
-    SoliditySelectionRangeProvider
+    SolidityDocumentLinkProvider
 } = __require("src/providers/navigationProviders.js");
-const { SolidityCallHierarchyProvider, SolidityTypeHierarchyProvider } = __require("src/providers/hierarchyProviders.js");
 const { SolidityDocumentSymbolProvider, SolidityWorkspaceSymbolProvider } = __require("src/providers/symbolProviders.js");
 const { SolidityCodeActionProvider } = __require("src/providers/codeActionProvider.js");
 const { SolidityFormattingProvider } = __require("src/providers/formattingProvider.js");
-const { SEMANTIC_TOKENS_LEGEND, SoliditySemanticTokensProvider } = __require("src/providers/semanticTokensProvider.js");
+const {
+    SEMANTIC_TOKENS_LEGEND,
+    SoliditySemanticTokensProvider
+} = __require("src/providers/semanticTokensProvider.js");
 const {
     SoliditySignatureHelpProvider,
     SolidityRenameProvider,
-    SolidityCodeLensProvider,
-    SolidityFoldingRangeProvider,
-    SolidityInlayHintsProvider,
-    SolidityLinkedEditingRangeProvider,
-    SolidityColorProvider,
-    SolidityDropEditProvider
+    SolidityFoldingRangeProvider
 } = __require("src/providers/editorEnhancements.js");
 const { SolidityTaskProvider, CompilerWebviewProvider } = __require("src/providers/taskAndViewProvider.js");
 
@@ -60,6 +56,7 @@ class OpenSolidityController
         this.fileDecorations = new SolidityFileDecorationProvider();
         this.astIndex = new AstIndex();
         this.importResolver = new ImportResolver(context, this.output);
+        this.semanticTokensProvider = new SoliditySemanticTokensProvider(this.astIndex, this.importResolver);
         this.registry = new SolcRegistry(context, this.output);
         this.compilerHost = new CompilerHost(this.registry, this.importResolver, this.output);
         this.webviewProvider = new CompilerWebviewProvider(context, this);
@@ -78,6 +75,8 @@ class OpenSolidityController
         this.lastStatusText = 'Ready';
         /** @type {any} */
         this.debounceTimer = null;
+        this.compileCount = 0;
+        this.lastCompileFailed = true;
     }
 
     /**
@@ -108,7 +107,8 @@ class OpenSolidityController
             contracts.push({
                 id: c.id,
                 name: c.name,
-                fileName: c.sourceKey.split('/').pop() || c.sourceKey
+                fileName: c.sourceKey.split('/').pop() || c.sourceKey,
+                hasBytecode: Boolean(c.bytecode)
             });
         });
 
@@ -131,13 +131,16 @@ class OpenSolidityController
             statusText: this.lastStatusText,
             errorCount: this.lastErrorCount,
             warningCount: this.lastWarningCount,
+            compiling: this.compileCount > 0,
+            compileFailed: this.lastCompileFailed,
+            workspaceTrusted: vscode.workspace.isTrusted,
             contracts: contracts,
             diagnostics: this.lastDiagItems
         });
     }
 
     /**
-     * Handles messages originating from the Remix-style Compiler sidebar webview.
+     * Handles messages originating from the compiler sidebar webview.
      * @param {any} msg
      */
     async handleWebviewMessage(msg)
@@ -181,6 +184,10 @@ class OpenSolidityController
         {
             await this.copyContractArtifact('deployedBytecode', msg.contractId);
         }
+        else if (msg.type === 'requestDeploymentArtifact')
+        {
+            this.sendDeploymentArtifact(msg.contractId);
+        }
         else if (msg.type === 'flattenActive')
         {
             await this.flattenActiveEditor();
@@ -206,7 +213,8 @@ class OpenSolidityController
         {
             return;
         }
-        // Keep the typing path idle unless background compilation is explicitly enabled.
+        // Do no parsing, diagnostics, compiler work, or allocations on the typing path
+        // unless the user explicitly opts into background compilation.
         const cfg = vscode.workspace.getConfiguration('openSolidity');
         if (!cfg.get('autoCompile', false))
         {
@@ -230,6 +238,8 @@ class OpenSolidityController
      */
     async compileDocument(document)
     {
+        this.compileCount = this.compileCount + 1;
+        this.lastCompileFailed = true;
         this.lastStatusText = 'Compiling…';
         this.statusBar.text = '$(sync~spin) Compiling Solidity…';
         this.syncUi();
@@ -238,10 +248,12 @@ class OpenSolidityController
             const result = await this.compilerHost.compileDocument(document);
             this.lastCompile = result;
             this.astIndex.updateFromSolcOutput(result.output, result.sources, result.compilerVersion);
+            this.semanticTokensProvider.refresh();
             const summary = APPLY_COMPILE_DIAGNOSTICS(this.diagnostics, this.fileDecorations, document, result);
             this.lastErrorCount = summary.errorCount;
             this.lastWarningCount = summary.warningCount;
             this.lastDiagItems = summary.items;
+            this.lastCompileFailed = summary.errorCount > 0;
             if (summary.errorCount > 0)
             {
                 this.lastStatusText = 'Failed';
@@ -263,7 +275,11 @@ class OpenSolidityController
             this.output.appendLine('[compile] Fatal error: ' + errText);
             vscode.window.showErrorMessage('Open Solidity compilation failed: ' + String(err));
         }
-        this.syncUi();
+        finally
+        {
+            this.compileCount = Math.max(0, this.compileCount - 1);
+            this.syncUi();
+        }
     }
 
     async compileActiveEditor()
@@ -365,6 +381,54 @@ class OpenSolidityController
         vscode.window.showInformationMessage('Copied ' + contract.name + ' ' + field + ' to clipboard.');
     }
 
+    /**
+     * Sends only the selected, successfully compiled creation artifact to the webview.
+     * @param {string} contractId
+     */
+    sendDeploymentArtifact(contractId)
+    {
+        if (!vscode.workspace.isTrusted)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'Trust this workspace before deploying a contract.'
+            });
+            return;
+        }
+        if (this.compileCount > 0)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'Wait for compilation to finish before deploying.'
+            });
+            return;
+        }
+        if (this.lastCompileFailed || this.lastErrorCount > 0)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'Compile successfully with no errors before deploying.'
+            });
+            return;
+        }
+        const contract = this.astIndex.compiledContracts.get(contractId);
+        if (!contract || !contract.bytecode)
+        {
+            this.webviewProvider.postMessage({
+                type: 'deploymentError',
+                message: 'The selected contract has no deployable creation bytecode. Compile a concrete contract first.'
+            });
+            return;
+        }
+        this.webviewProvider.postMessage({
+            type: 'deploymentArtifact',
+            contractId: contract.id,
+            name: contract.name,
+            abi: contract.abi,
+            bytecode: contract.bytecode
+        });
+    }
+
     async flattenActiveEditor()
     {
         const editor = vscode.window.activeTextEditor;
@@ -423,6 +487,7 @@ class OpenSolidityController
             clearTimeout(this.debounceTimer);
         }
         this.compilerHost.dispose();
+        this.semanticTokensProvider.dispose();
         this.diagnostics.dispose();
         this.statusBar.dispose();
         this.output.dispose();
@@ -454,6 +519,11 @@ function activate(context)
         vscode.languages.registerRenameProvider(SOL_SELECTOR, new SolidityRenameProvider(controller.astIndex, controller.importResolver)),
         vscode.languages.registerDocumentSymbolProvider(SOL_SELECTOR, new SolidityDocumentSymbolProvider(controller.astIndex, controller.importResolver)),
         vscode.languages.registerWorkspaceSymbolProvider(new SolidityWorkspaceSymbolProvider(controller.astIndex, controller.importResolver)),
+        vscode.languages.registerDocumentSemanticTokensProvider(
+            SOL_SELECTOR,
+            controller.semanticTokensProvider,
+            SEMANTIC_TOKENS_LEGEND
+        ),
         vscode.languages.registerCodeActionsProvider(SOL_SELECTOR, new SolidityCodeActionProvider(), {
             providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.Refactor]
         }),
@@ -537,6 +607,10 @@ function activate(context)
             {
                 controller.compileDocument(doc);
             }
+        }),
+        vscode.workspace.onDidChangeWorkspaceTrust(function ()
+        {
+            controller.syncUi();
         })
     );
 
@@ -2528,7 +2602,7 @@ class ImportResolver
             }
         }
 
-        // 5. Remote npm / open-source fallback for bare imports (Remix-style @openzeppelin, @uniswap, etc.)
+        // 5. Remote npm / open-source fallback for bare imports such as @openzeppelin and @uniswap.
         if (allowRemote && !importPath.startsWith('./') && !importPath.startsWith('../'))
         {
             const urls = EXPAND_REMOTE_URLS(importPath, ipfsGateways);
@@ -4466,7 +4540,7 @@ const { ERROR_CODE_DOCS } = __require("src/core/constants.js");
 const { IS_SOLIDITY_09_OR_LATER } = __require("src/core/semverUtils.js");
 
 /**
- * Provides red ('E') and yellow ('W') Explorer badges matching Remix IDE's file tree behavior.
+ * Provides red ('E') and yellow ('W') file decorations for diagnostics.
  */
 class SolidityFileDecorationProvider
 {
@@ -4947,7 +5021,7 @@ const {
 const { RELATIVE_POSIX_PATH, DIRNAME_POSIX_PATH } = __require("src/core/posixPath.js");
 
 /**
- * Provides Remix-parity completions: keywords, types, globals, member access,
+ * Provides Solidity completions: keywords, types, globals, member access,
  * workspace + @openzeppelin/@uniswap import paths, NatSpec tags, SPDX, pragma, and AST symbols.
  */
 class SolidityCompletionProvider
@@ -5232,11 +5306,11 @@ function FORMAT_NUMERIC_UNIT_HOVER(lineText, character)
 }
 
 /**
- * Rich Remix-style hover provider:
+ * Rich Solidity hover provider:
  * - AST symbol signature, visibility, mutability, NatSpec docs
  * - Keccak-256 4-byte selector / event topic0 hash
  * - Compiler gas estimates
- * - Solidity compiler error code docs (like Remix's error tooltip)
+ * - Solidity compiler error code documentation
  * - EIP-55 address checksum check
  * - Built-in functions, globals, Yul opcodes, numeric unit conversions
  */
@@ -5878,228 +5952,6 @@ module.exports = {
 };
 
 },
-"src/providers/hierarchyProviders.js": function(module, exports, __require) {
-// @ts-check
-'use strict';
-
-const vscode = require('vscode');
-const { CANONICAL_SOURCE_KEY } = __require("src/core/posixPath.js");
-const { AST_RANGE_TO_VSCODE, KEY_TO_URI } = __require("src/providers/navigationProviders.js");
-
-/**
- * CallHierarchyProvider: incoming & outgoing calls across Solidity files.
- */
-class SolidityCallHierarchyProvider
-{
-    /**
-     * @param {import('../core/astIndex').AstIndex} astIndex
-     * @param {import('../compiler/importResolver').ImportResolver} importResolver
-     */
-    constructor(astIndex, importResolver)
-    {
-        this.astIndex = astIndex;
-        this.importResolver = importResolver;
-    }
-
-    /**
-     * @param {vscode.TextDocument} document
-     * @param {vscode.Position} position
-     * @returns {vscode.CallHierarchyItem | undefined}
-     */
-    prepareCallHierarchy(document, position)
-    {
-        const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-        const key = CANONICAL_SOURCE_KEY(this.importResolver.uriToSourceKey(document.uri, folder));
-        const decl = this.astIndex.findDeclarationAt(key, position.line, position.character);
-        if (!decl || (decl.kind !== 'function' && decl.kind !== 'modifier' && decl.kind !== 'constructor'))
-        {
-            return undefined;
-        }
-        const uri = KEY_TO_URI(decl.sourceKey, this.importResolver, document.uri);
-        return new vscode.CallHierarchyItem(
-            vscode.SymbolKind.Function,
-            decl.name,
-            decl.parentName || decl.sourceKey,
-            uri,
-            AST_RANGE_TO_VSCODE(decl.fullRange),
-            AST_RANGE_TO_VSCODE(decl.nameRange)
-        );
-    }
-
-    /**
-     * @param {vscode.CallHierarchyItem} item
-     * @returns {Array<vscode.CallHierarchyIncomingCall>}
-     */
-    provideCallHierarchyIncomingCalls(item)
-    {
-        const candidates = this.astIndex.declarationsByName.get(item.name) || [];
-        /** @type {Array<vscode.CallHierarchyIncomingCall>} */
-        const result = [];
-        for (let i = 0; i < candidates.length; i = i + 1)
-        {
-            const incomingIds = this.astIndex.callsIncoming.get(candidates[i].id) || [];
-            for (let j = 0; j < incomingIds.length; j = j + 1)
-            {
-                const caller = this.astIndex.declarationsById.get(incomingIds[j]);
-                if (!caller)
-                {
-                    continue;
-                }
-                const uri = KEY_TO_URI(caller.sourceKey, this.importResolver, item.uri);
-                const callerItem = new vscode.CallHierarchyItem(
-                    vscode.SymbolKind.Function,
-                    caller.name,
-                    caller.parentName || caller.sourceKey,
-                    uri,
-                    AST_RANGE_TO_VSCODE(caller.fullRange),
-                    AST_RANGE_TO_VSCODE(caller.nameRange)
-                );
-                result.push(new vscode.CallHierarchyIncomingCall(callerItem, [AST_RANGE_TO_VSCODE(caller.nameRange)]));
-            }
-        }
-        return result;
-    }
-
-    /**
-     * @param {vscode.CallHierarchyItem} item
-     * @returns {Array<vscode.CallHierarchyOutgoingCall>}
-     */
-    provideCallHierarchyOutgoingCalls(item)
-    {
-        const candidates = this.astIndex.declarationsByName.get(item.name) || [];
-        /** @type {Array<vscode.CallHierarchyOutgoingCall>} */
-        const result = [];
-        for (let i = 0; i < candidates.length; i = i + 1)
-        {
-            const outgoingIds = this.astIndex.callsOutgoing.get(candidates[i].id) || [];
-            for (let j = 0; j < outgoingIds.length; j = j + 1)
-            {
-                const callee = this.astIndex.declarationsById.get(outgoingIds[j]);
-                if (!callee || (callee.kind !== 'function' && callee.kind !== 'modifier' && callee.kind !== 'event' && callee.kind !== 'error'))
-                {
-                    continue;
-                }
-                const uri = KEY_TO_URI(callee.sourceKey, this.importResolver, item.uri);
-                const calleeItem = new vscode.CallHierarchyItem(
-                    vscode.SymbolKind.Function,
-                    callee.name,
-                    callee.parentName || callee.sourceKey,
-                    uri,
-                    AST_RANGE_TO_VSCODE(callee.fullRange),
-                    AST_RANGE_TO_VSCODE(callee.nameRange)
-                );
-                result.push(new vscode.CallHierarchyOutgoingCall(calleeItem, [item.selectionRange]));
-            }
-        }
-        return result;
-    }
-}
-
-/**
- * TypeHierarchyProvider: Contract/Interface inheritance Supertypes & Subtypes.
- */
-class SolidityTypeHierarchyProvider
-{
-    /**
-     * @param {import('../core/astIndex').AstIndex} astIndex
-     * @param {import('../compiler/importResolver').ImportResolver} importResolver
-     */
-    constructor(astIndex, importResolver)
-    {
-        this.astIndex = astIndex;
-        this.importResolver = importResolver;
-    }
-
-    /**
-     * @param {vscode.TextDocument} document
-     * @param {vscode.Position} position
-     * @returns {vscode.TypeHierarchyItem | undefined}
-     */
-    prepareTypeHierarchy(document, position)
-    {
-        const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-        const key = CANONICAL_SOURCE_KEY(this.importResolver.uriToSourceKey(document.uri, folder));
-        const decl = this.astIndex.findDeclarationAt(key, position.line, position.character);
-        if (!decl || (decl.kind !== 'contract' && decl.kind !== 'interface' && decl.kind !== 'library'))
-        {
-            return undefined;
-        }
-        let kind = vscode.SymbolKind.Class;
-        if (decl.kind === 'interface')
-        {
-            kind = vscode.SymbolKind.Interface;
-        }
-        const uri = KEY_TO_URI(decl.sourceKey, this.importResolver, document.uri);
-        return new vscode.TypeHierarchyItem(kind, decl.name, decl.sourceKey, uri, AST_RANGE_TO_VSCODE(decl.fullRange), AST_RANGE_TO_VSCODE(decl.nameRange));
-    }
-
-    /**
-     * @param {vscode.TypeHierarchyItem} item
-     * @returns {Array<vscode.TypeHierarchyItem>}
-     */
-    provideTypeHierarchySupertypes(item)
-    {
-        const matches = this.astIndex.declarationsByName.get(item.name) || [];
-        /** @type {Array<vscode.TypeHierarchyItem>} */
-        const result = [];
-        for (let i = 0; i < matches.length; i = i + 1)
-        {
-            const baseIds = this.astIndex.baseContracts.get(matches[i].id) || [];
-            for (let j = 0; j < baseIds.length; j = j + 1)
-            {
-                const b = this.astIndex.declarationsById.get(baseIds[j]);
-                if (!b)
-                {
-                    continue;
-                }
-                let kind = vscode.SymbolKind.Class;
-                if (b.kind === 'interface')
-                {
-                    kind = vscode.SymbolKind.Interface;
-                }
-                result.push(new vscode.TypeHierarchyItem(kind, b.name, b.sourceKey, KEY_TO_URI(b.sourceKey, this.importResolver, item.uri), AST_RANGE_TO_VSCODE(b.fullRange), AST_RANGE_TO_VSCODE(b.nameRange)));
-            }
-        }
-        return result;
-    }
-
-    /**
-     * @param {vscode.TypeHierarchyItem} item
-     * @returns {Array<vscode.TypeHierarchyItem>}
-     */
-    provideTypeHierarchySubtypes(item)
-    {
-        const matches = this.astIndex.declarationsByName.get(item.name) || [];
-        /** @type {Array<vscode.TypeHierarchyItem>} */
-        const result = [];
-        for (let i = 0; i < matches.length; i = i + 1)
-        {
-            const derivedIds = this.astIndex.derivedContracts.get(matches[i].id) || [];
-            for (let j = 0; j < derivedIds.length; j = j + 1)
-            {
-                const d = this.astIndex.declarationsById.get(derivedIds[j]);
-                if (!d)
-                {
-                    continue;
-                }
-                let kind = vscode.SymbolKind.Class;
-                if (d.kind === 'interface')
-                {
-                    kind = vscode.SymbolKind.Interface;
-                }
-                result.push(new vscode.TypeHierarchyItem(kind, d.name, d.sourceKey, KEY_TO_URI(d.sourceKey, this.importResolver, item.uri), AST_RANGE_TO_VSCODE(d.fullRange), AST_RANGE_TO_VSCODE(d.nameRange)));
-            }
-        }
-        return result;
-    }
-}
-
-module.exports = {
-    SolidityCallHierarchyProvider,
-    SolidityTypeHierarchyProvider
-};
-
-},
 "src/providers/symbolProviders.js": function(module, exports, __require) {
 // @ts-check
 'use strict';
@@ -6286,7 +6138,7 @@ const { SPDX_LICENSES } = __require("src/core/constants.js");
 const { CHECK_EIP55_CHECKSUM } = __require("src/core/hashUtils.js");
 
 /**
- * Provides all classic Remix IDE Quick Fixes plus Solidity 0.9.0 migration actions:
+ * Provides Solidity Quick Fixes and Solidity 0.9.0 migration actions:
  * - Missing SPDX license (1878)
  * - Missing pragma solidity (3420)
  * - Missing visibility (4937)
@@ -6786,7 +6638,7 @@ const TOKEN_MODIFIERS = [
 const SEMANTIC_TOKENS_LEGEND = new vscode.SemanticTokensLegend(TOKEN_TYPES, TOKEN_MODIFIERS);
 
 /**
- * AST-backed SemanticTokensProvider giving Remix-plus semantic color accuracy.
+ * AST-backed semantic token provider for Solidity symbol coloring.
  */
 class SoliditySemanticTokensProvider
 {
@@ -6798,6 +6650,18 @@ class SoliditySemanticTokensProvider
     {
         this.astIndex = astIndex;
         this.importResolver = importResolver;
+        this.changeEmitter = new vscode.EventEmitter();
+        this.onDidChangeSemanticTokens = this.changeEmitter.event;
+    }
+
+    refresh()
+    {
+        this.changeEmitter.fire();
+    }
+
+    dispose()
+    {
+        this.changeEmitter.dispose();
     }
 
     /**
@@ -7100,7 +6964,7 @@ class SolidityRenameProvider
 }
 
 /**
- * CodeLensProvider showing Remix-style inline gas, Keccak-256 selector, references, and Compile actions.
+ * CodeLensProvider showing inline gas, Keccak-256 selector, references, and Compile actions.
  */
 class SolidityCodeLensProvider
 {
@@ -7459,7 +7323,7 @@ class SolidityTaskProvider
 }
 
 /**
- * Remix-style Solidity Compiler Activity Bar Webview (pure HTML / native nested CSS / vanilla JS).
+ * Solidity Compiler Activity Bar Webview.
  */
 class CompilerWebviewProvider
 {
@@ -7507,7 +7371,7 @@ class CompilerWebviewProvider
 
         const htmlUri = vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.html');
         const cssUri = webviewView.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.css'));
-        const jsUri = webviewView.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.js'));
+        const jsUri = webviewView.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'panel.bundle.js'));
         const rawBytes = await vscode.workspace.fs.readFile(htmlUri);
         const nonce = this.createNonce();
         const html = new TextDecoder('utf-8').decode(rawBytes)
@@ -7530,9 +7394,18 @@ class CompilerWebviewProvider
      */
     postState(payload)
     {
+        this.postMessage(Object.assign({ type: 'state' }, payload));
+    }
+
+    /**
+     * Sends a message to the active compiler panel.
+     * @param {Record<string, any>} message
+     */
+    postMessage(message)
+    {
         if (this.view)
         {
-            this.view.webview.postMessage(Object.assign({ type: 'state' }, payload));
+            this.view.webview.postMessage(message);
         }
     }
 }
