@@ -115,6 +115,10 @@ class SoliditySemanticTokensProvider
             {
                 typeName = 'property';
             }
+            else if (d.kind === 'parameter')
+            {
+                typeName = 'parameter';
+            }
             else if (d.kind === 'typeAlias')
             {
                 typeName = 'type';
@@ -173,6 +177,10 @@ class SoliditySemanticTokensProvider
             else if (target.kind === 'stateVariable')
             {
                 typeName = 'property';
+            }
+            else if (target.kind === 'parameter')
+            {
+                typeName = 'parameter';
             }
             if (r.isWrite)
             {

@@ -5,7 +5,7 @@ MIT-licensed Solidity extension for VS Code Desktop and VS Code Web. Version 1.1
 ## Editor-first design
 
 - TextMate syntax grammar for Solidity and embedded Yul; no AST parsing or solc execution while typing.
-- C#-compatible semantic scope mappings for Solidity contracts, types, functions, events, and properties; `memory`, `storage`, and `calldata` use C# modifier coloring.
+- C#-compatible semantic scope mappings for Solidity contracts, types, functions, events, parameters, and properties; `memory`, `storage`, and `calldata` use a distinct data-location accent.
 - No AST parsing or compiler work while typing. Semantic symbol colors refresh from the compiled AST; the TextMate grammar provides initial highlighting.
 - Completion, hover, signature help, definition, references, rename, document symbols, formatting, folding and code actions remain available; AST-backed intelligence improves after compilation.
 - No automatic compile on file focus, startup, text change, or save by default.

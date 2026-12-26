@@ -370,7 +370,8 @@ class AstIndex
                         gasByContractMethod: gasByContractMethod,
                         selectorByContractMethod: selectorByContractMethod,
                         devdocByContract: devdocByContract,
-                        userdocByContract: userdocByContract
+                        userdocByContract: userdocByContract,
+                        parameterIds: new Set()
                     });
                 }
             }
@@ -477,6 +478,10 @@ class AstIndex
                             if (node.stateVariable)
                             {
                                 kind = 'stateVariable';
+                            }
+                            else if (metaMaps.parameterIds && metaMaps.parameterIds.has(node.id))
+                            {
+                                kind = 'parameter';
                             }
                             else
                             {
@@ -617,6 +622,25 @@ class AstIndex
                         if (isFunction || isModifier)
                         {
                             nextCallable = decl;
+                            if (metaMaps.parameterIds)
+                            {
+                                const parameterLists = [node.parameters, node.returnParameters];
+                                for (let parameterListIndex = 0; parameterListIndex < parameterLists.length; parameterListIndex = parameterListIndex + 1)
+                                {
+                                    const parameterList = parameterLists[parameterListIndex];
+                                    if (parameterList && Array.isArray(parameterList.parameters))
+                                    {
+                                        for (let parameterIndex = 0; parameterIndex < parameterList.parameters.length; parameterIndex = parameterIndex + 1)
+                                        {
+                                            const parameter = parameterList.parameters[parameterIndex];
+                                            if (parameter && typeof parameter.id === 'number')
+                                            {
+                                                metaMaps.parameterIds.add(parameter.id);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
