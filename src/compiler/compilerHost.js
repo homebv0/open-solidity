@@ -46,7 +46,7 @@ function BUILD_STANDARD_JSON_INPUT(sources, compilerVersion)
     const viaIR = Boolean(config.get('viaIR', false));
     const evmVersion = String(config.get('evmVersion', 'auto'));
     const appendCBOR = Boolean(config.get('appendCBORMetadata', true));
-    const bytecodeHash = String(config.get('bytecodeHash', 'ipfs'));
+    const bytecodeHash = appendCBOR ? String(config.get('bytecodeHash', 'ipfs')) : 'none';
 
     /** @type {any} */
     const settings = {

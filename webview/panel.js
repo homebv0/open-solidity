@@ -11,6 +11,7 @@
     const RUNS_INPUT = document.getElementById('runsInput');
     const VIA_IR_CHK = document.getElementById('viaIrChk');
     const APPEND_CBOR_CHK = document.getElementById('appendCborChk');
+    const IPFS_HASH_CHK = document.getElementById('ipfsHashChk');
     const EVM_SELECT = document.getElementById('evmSelect');
     const COMPILE_BTN = document.getElementById('compileBtn');
     const OK_BADGE = document.getElementById('okBadge');
@@ -210,6 +211,7 @@
             RUNS_INPUT.value = String(msg.settings.optimizerRuns);
             VIA_IR_CHK.checked = Boolean(msg.settings.viaIR);
             APPEND_CBOR_CHK.checked = Boolean(msg.settings.appendCBORMetadata);
+            IPFS_HASH_CHK.checked = Boolean(msg.settings.useIpfsHash);
             EVM_SELECT.value = msg.settings.evmVersion || 'auto';
             if (msg.versions)
             {
@@ -263,6 +265,10 @@
     APPEND_CBOR_CHK.addEventListener('change', function ()
     {
         POST_SETTING('appendCBORMetadata', APPEND_CBOR_CHK.checked);
+    });
+    IPFS_HASH_CHK.addEventListener('change', function ()
+    {
+        POST_SETTING('bytecodeHash', IPFS_HASH_CHK.checked ? 'ipfs' : 'none');
     });
     EVM_SELECT.addEventListener('change', function ()
     {

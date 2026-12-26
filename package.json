@@ -2,7 +2,7 @@
   "name": "open-solidity",
   "displayName": "Open Solidity",
   "description": "Solidity language support and compiler for VS Code. Fetches hash-checked solc-js builds; remote imports and wallet-approved deployment are documented and optional.",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "publisher": "homebv0",
   "license": "MIT",
   "icon": "icons/icon.png",

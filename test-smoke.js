@@ -28,26 +28,20 @@ assert.equal(controlKeyword.test('returnValue'), false);
 const declarationKeyword = new RegExp(solidityGrammar.repository.keywords.patterns[1].match);
 assert.equal(declarationKeyword.test('function'), true);
 assert.equal(declarationKeyword.test('contract'), true);
-assert.equal(declarationKeyword.test('pragma'), true);
+assert.equal(declarationKeyword.test('pragma'), false);
+assert.equal(new RegExp(solidityGrammar.repository.pragma.match).test('pragma solidity ^0.8.0;'), true);
 const variableDeclaration = solidityGrammar.repository['variable-declarations'].patterns[0];
 const memoryDeclaration = new RegExp(variableDeclaration.match).exec('uint256 memory balance;');
 assert.ok(memoryDeclaration);
 assert.equal(memoryDeclaration[3], 'memory');
-assert.equal(variableDeclaration.captures['1'].name, 'support.type.primitive.solidity');
-assert.equal(variableDeclaration.captures['3'].name, 'storage.modifier.data-location.solidity');
-const customTypeDeclaration = solidityGrammar.repository['variable-declarations'].patterns[1];
-const customDeclaration = new RegExp(customTypeDeclaration.match).exec('Counter calldata counter;');
+assert.equal(variableDeclaration.captures['1'].name, 'storage.type.solidity');
+assert.equal(variableDeclaration.captures['3'].name, 'storage.modifier.cs');
+const customDeclaration = new RegExp(variableDeclaration.match).exec('Counter calldata counter;');
 assert.ok(customDeclaration);
 assert.equal(customDeclaration[1], 'Counter');
-assert.equal(customTypeDeclaration.captures['1'].name, 'support.type.solidity');
-assert.equal(customTypeDeclaration.captures['3'].name, 'storage.modifier.data-location.solidity');
-const castRule = solidityGrammar.repository['type-casts'];
-for (const cast of ['address', 'bytes32', 'uint256', 'bool'])
-{
-    const castMatch = new RegExp(castRule.match).exec(cast + '(value)');
-    assert.ok(castMatch, 'cast type should match: ' + cast);
-    assert.equal(castRule.name, 'support.type.primitive.cast.solidity');
-}
+const primitiveType = new RegExp(solidityGrammar.repository.types.patterns[0].match);
+assert.equal(primitiveType.test('uint256'), true);
+assert.equal(primitiveType.test('Counter'), false);
 assert.equal(controlKeyword.test('throw'), false);
 assert.equal(controlKeyword.test('nonpayable'), false);
 

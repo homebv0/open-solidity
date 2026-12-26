@@ -88,7 +88,8 @@ class OpenSolidityController
             optimizerRuns: Number(cfg.get('optimizerRuns', 200)),
             viaIR: Boolean(cfg.get('viaIR', false)),
             evmVersion: String(cfg.get('evmVersion', 'auto')),
-            appendCBORMetadata: Boolean(cfg.get('appendCBORMetadata', true))
+            appendCBORMetadata: Boolean(cfg.get('appendCBORMetadata', true)),
+            useIpfsHash: String(cfg.get('bytecodeHash', 'ipfs')) === 'ipfs'
         };
     }
 

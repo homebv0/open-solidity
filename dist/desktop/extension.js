@@ -92,7 +92,8 @@ class OpenSolidityController
             optimizerRuns: Number(cfg.get('optimizerRuns', 200)),
             viaIR: Boolean(cfg.get('viaIR', false)),
             evmVersion: String(cfg.get('evmVersion', 'auto')),
-            appendCBORMetadata: Boolean(cfg.get('appendCBORMetadata', true))
+            appendCBORMetadata: Boolean(cfg.get('appendCBORMetadata', true)),
+            useIpfsHash: String(cfg.get('bytecodeHash', 'ipfs')) === 'ipfs'
         };
     }
 
@@ -3527,7 +3528,7 @@ function BUILD_STANDARD_JSON_INPUT(sources, compilerVersion)
     const viaIR = Boolean(config.get('viaIR', false));
     const evmVersion = String(config.get('evmVersion', 'auto'));
     const appendCBOR = Boolean(config.get('appendCBORMetadata', true));
-    const bytecodeHash = String(config.get('bytecodeHash', 'ipfs'));
+    const bytecodeHash = appendCBOR ? String(config.get('bytecodeHash', 'ipfs')) : 'none';
 
     /** @type {any} */
     const settings = {
